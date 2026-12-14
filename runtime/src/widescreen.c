@@ -310,6 +310,51 @@ static void slide_view(int before, int after) {
     }
 }
 
+/* Streets of Rage 3: the map changing under the wide view. Round 6's lift swaps the next floor's
+ * blocks in while the camera waits in its lobby, which is exactly the original 320 pixels: the
+ * original shows none of the change, and draws the new floor's columns as the camera comes to
+ * them. The wide sides had been drawn from the old floor, and the column drawers start past
+ * them, so a strip of the old floor stood beside the lobby (#20). A map cell that changes while
+ * it is in the sides is drawn again here, as the column drawers would: only cells that were in
+ * the sides the frame before too, so that scrolling and a new area draw nothing. */
+static void sor3_redraw_changed_sides(bool round) {
+    enum { COLS = 24, ROWS = 32 };
+    static struct { bool have; int here, col[2], row; uint16_t cell[2][COLS][ROWS]; } seen[2];
+    int extra = vdp_opts.extra_width, here = rd8(0xFFFB05) << 8 | rd8(0xFFFB03);
+    int cols = (extra + 7) / 8 + 3;
+    if (cols > COLS) cols = COLS;
+    for (int p = 0; p < 2; p++) {                   /* plane A, plane B */
+        if (!round || !extra || (vdp.reg[16] & 0x33) != 0x01) { seen[p].have = false; continue; }  /* 64x32 cells */
+        uint32_t table = p ? 0xFF8A00 : 0xFF8C00, cam_at = p ? 0xFF8880 : 0xFF8890;
+        uint32_t base = p ? (uint32_t)(vdp.reg[4] & 7) << 13 : (uint32_t)(vdp.reg[2] & 0x38) << 10;
+        int cam = (int16_t)rd16(cam_at) >> 3, row = (int16_t)rd16(cam_at + 4) >> 3;
+        bool same = seen[p].have && seen[p].here == here && seen[p].row == row;
+        for (int side = 0; side < 2; side++) {
+            /* Right: from the last column the original has in view, as far as the wide view's
+             * column drawers have drawn. Left: the same past the other edge. */
+            int first = side ? cam + 40 : cam - cols + 1, was = seen[p].col[side];
+            uint16_t now[COLS][ROWS];
+            for (int c = 0; c < cols; c++)
+                for (int r = 0; r < ROWS; r++) {
+                    int mc = first + c, mr = row + r;
+                    if (mc < 0 || mc >= 512 || mr < 0 || mr >= 512) { now[c][r] = 0; continue; }
+                    uint32_t block = rd16(table + (uint32_t)((mr >> 5) * 32 + (mc >> 5) * 2));
+                    now[c][r] = rd16(0xFF0000 + ((block + (uint32_t)((mr & 31) * 64 + (mc & 31) * 2)) & 0xFFFF));
+                    int old = mc - was;
+                    if (!same || old < 0 || old >= cols || seen[p].cell[side][old][r] == now[c][r]) continue;
+                    /* The HUD's lines of its plane are not the map's. */
+                    if (p == vdp_opts.hud_plane && r < vdp_opts.hud_b_lines / 8) continue;
+                    uint32_t a = base + (uint32_t)(((mr & 31) * 64 + (mc & 63)) * 2);
+                    vdp.vram[a & 0xFFFF] = (uint8_t)(now[c][r] >> 8);
+                    vdp.vram[(a + 1) & 0xFFFF] = (uint8_t)now[c][r];
+                }
+            memcpy(seen[p].cell[side], now, sizeof now);
+            seen[p].col[side] = first;
+        }
+        seen[p].have = true; seen[p].here = here; seen[p].row = row;
+    }
+}
+
 /* The extra columns only show real content while a map layer is active (gameplay and
  * in-engine scenes). Logos, the title, menus and story scenes are drawn for 320 pixels,
  * so their sides are masked. */
@@ -413,6 +458,7 @@ void widescreen_frame(void) {
         int vr = round ? extra - vdp_opts.view_slide - vdp_opts.mask_right : 0;
         patch_sor_view_left = vl > 0 ? vl : 0;
         patch_sor_view_right = vr > 0 ? vr : 0;
+        sor3_redraw_changed_sides(round && !bike);
     }
     if (GAME_SOR == 2) {
         /* Streets of Rage 2: each area of a stage scrolls to a limit per section (the table at
@@ -453,6 +499,12 @@ void widescreen_frame(void) {
         int vr = round ? extra - vdp_opts.view_slide - vdp_opts.mask_right : 0;
         patch_sor_view_left = vl > 0 ? vl : 0;
         patch_sor_view_right = vr > 0 ? vr : 0;
+        /* The title card's last letter is still on its way out when play begins: it flashed in
+         * the right side for a frame. Only the picture is masked, and it is dark then anyway. */
+        static int since_card = 1000;
+        if (s == 0x32) since_card = 0;
+        else if (since_card < 1000) since_card++;
+        if (extra && since_card < 12) vdp_opts.mask_left = vdp_opts.mask_right = extra;
     }
     if (GAME_SOR != 1 && !GAME_WIDESCREEN) {
         /* Streets of Rage 2 and 3: the sides show only with a player in the game. The intro

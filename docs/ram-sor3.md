@@ -83,7 +83,17 @@ its own, `$FFFB03`) plane A's table is empty and the room is plane B's two block
 
 The HUD is the top 40 lines (5 strips of the 8-line scroll, scrolled 0; no window plane) of
 the plane that is not the map: plane B's mostly, plane A's in the bar and round 5's rooms. They
-stay put as the view slides (`vdp_opts.hud_b_lines`, `hud_plane`).
+stay put as the view slides (`vdp_opts.hud_b_lines`, `hud_plane`). The plane holds the room's
+top there too (beams, sky, pipes); beside the original 320 pixels each line goes on in its edge's
+colour while the view slides.
+
+A map can change under the wide view: a cell of either plane's blocks that changes while it is
+past the original edges is drawn again (`sor3_redraw_changed_sides`), as the original only draws
+a column when the camera reaches it. Round 6's lift is thought to swap the next floor's blocks
+in while the camera waits in its lobby.
+
+For tests, any scene can be started from play with `--poke-at F FFFB02:<scene>,FFFB04:<round>,FFFB00:000C`
+(words, both from 0; round 6's lift lobby is scene 6's left end).
 
 Bare Knuckle III's talks (in a round, and between rounds) are drawn 256 pixels wide (H32): the
 renderer centres them in the wide picture (`vdp_side_width`) and masks the sides.

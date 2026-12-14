@@ -589,6 +589,17 @@ static bool still_strip(int plane, int line, int hs) {
     return (plane == 0 || hs <= 8 || hs >= 1024 - 8) && (moved >= 32 || moved <= -32);
 }
 
+/* The pixel most of the 8 at `p` are: the sky's, not a star's. Returns its place. */
+static int common_px(const uint8_t *p) {
+    int best = 0, most = 0;
+    for (int i = 0; i < 8; i++) {
+        int n = 0;
+        for (int k = 0; k < 8; k++) n += p[k] == p[i];
+        if (n > most) { most = n; best = i; }
+    }
+    return best;
+}
+
 void vdp_render_line(int line, uint32_t *dst) {
     int wide = vdp_side_width();
     int w = vdp_screen_width() + wide * 2;
@@ -638,10 +649,17 @@ void vdp_render_line(int line, uint32_t *dst) {
     hud_line = hud_line && vdp_opts.hud_plane == 1;     /* plane B's */
     draw_plane(b, w, hud_line ? wide : extra, line, (vdp.reg[4] & 7) << 13, 1);
     /* The HUD's lines of that plane hold nothing of the street beside the HUD: while the view
-     * slides, the slid street (the other plane) shows there instead. */
+     * slides, the slid street (the other plane) shows there instead. Where that is open to the
+     * sky, the sky behind the HUD goes on to the sides: cleared, they were black beside it on
+     * round 6's roof. The HUD itself starts 8 pixels in. */
     if (hud_line && extra != wide) {
-        memset(b, 0, (size_t)wide);
-        memset(b + wide + vdp_screen_width(), 0, (size_t)(w - wide - vdp_screen_width()));
+        int r = wide + vdp_screen_width(), pl = wide + common_px(b + wide), pr = r - 8 + common_px(b + r - 8);
+        memset(b, b[pl], (size_t)wide);
+        memset(b + r, b[pr], (size_t)(w - r));
+        if (vdp_opts.tile_refs) {
+            for (int i = 0; i < wide; i++) ref_b[i] = ref_b[pl];
+            for (int i = r; i < w; i++) ref_b[i] = ref_b[pr];
+        }
     }
     /* A strip of a plane that holds still while the camera has moved on is a picture drawn
      * for the original 320 columns, with other graphics kept beside it: Streets of Rage 3's

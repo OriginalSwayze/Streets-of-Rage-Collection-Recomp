@@ -124,7 +124,9 @@ In all three games:
   specials where the game has them; the **hidden options** of each game's own Options screen
   (round select and lives; in Streets of Rage 2 also Very Easy and Mania) without the codes
   and, in Streets of Rage 3, its **hidden fighters**: Roo on the select screen, and Shiva and
-  Ash in the fighter choice a player gets on joining or continuing (in DX all three are there)
+  Ash in the fighter choice a player gets on joining or continuing (in DX all three are there),
+  and its **super fighters**: super Axel (either of his two combos, and his super special), Skate
+  and Zan; in Streets of Rage 2, both players on the **same fighter**
 * **Combat info** (damage numbers, health bars over ordinary enemies), rumble, a play timer and stats
 * **Fighters' colours**: every playable fighter's clothes, hair and skin in any of the
   Genesis' 512 colours, still or animated, with a live preview

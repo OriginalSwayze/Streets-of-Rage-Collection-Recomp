@@ -34,6 +34,7 @@ attack power cheats.
 |---|---|---|
 | `$FFFC18` | word | mode: 0 one player, 1 two players (the title menu); player 2 can only play in a two-player game |
 | `$FFFC3C` | byte | round timer, BCD seconds (set to `$99` with `move.w #$9900` at the start of each life) |
+| `$FFFD11` | byte | both players may pick the same fighter: set by Right+B held on controller 1 and Left+A on 2 at the title (`$005AC2`); read by the select screen (`$006AB0`, `$006AF4`) and the choice when continuing (`$00B63A`, `$00B678`) |
 | `$FFFD10` | byte | nonzero during the demo: `sub_00089E` then plays the recorded pads from `$FFFD20` |
 
 ## The third fighter

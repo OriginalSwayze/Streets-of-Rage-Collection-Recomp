@@ -168,6 +168,13 @@ static void cheats_sor2(void) {
     patch_attack = settings.cheat_attack;
     patch_free_specials = settings.cheat_specials;
     static uint8_t timer_held;
+    /* $FFFD11 (Right+B on controller 1 and Left+A on 2, held on the title: $005AC2) lets both
+     * players stop on the same fighter, on the select screen and when continuing. The game
+     * never clears it again, so it is cleared here as the cheat goes off. */
+    static bool same_held;
+    if (settings.cheat_same) bus.ram[0xFD11] = 0xFF;
+    else if (same_held) bus.ram[0xFD11] = 0;
+    same_held = settings.cheat_same;
     if (bus.ram[0xFD10]) { timer_held = 0; return; }            /* the demo */
     for (int p = 0; p < 2; p++) {
         uint16_t obj = p ? 0xF000 : 0xEF00;
@@ -192,6 +199,18 @@ static void cheats_sor3(void) {
      * fighter choice a player gets in the HUD on joining or continuing. The game clears
      * them for a new game, so they are held. */
     if (settings.cheat_fighters) bus.ram[0x88EF] = bus.ram[0xFB0C] = bus.ram[0xFB0D] = 1;
+    /* The super fighters, the same flags in every edition. Ground attacks ($0087FC) look at
+     * $FFFF20 and then $FFFF1D for Axel's two combos, $FFFF1E for Zan's and $FFFF1F for
+     * Skate's; $FFFF21 ($00CB88) is Axel's super special. Not in the demo, whose recorded
+     * pads would play out another way. */
+    static bool super_held;
+    bool super = settings.cheat_super && !bus.ram[0xFB13];
+    if (super || super_held) {
+        bus.ram[0xFF1D] = super && settings.cheat_super == 2;
+        bus.ram[0xFF20] = super && settings.cheat_super == 1;
+        bus.ram[0xFF1E] = bus.ram[0xFF1F] = bus.ram[0xFF21] = super;
+    }
+    super_held = super;
     if (bus.ram[0xFB13]) return;                                 /* the demo */
     for (int p = 0; p < 2; p++) {
         uint16_t obj = p ? 0xE000 : 0xDF00, state = peek16(obj);

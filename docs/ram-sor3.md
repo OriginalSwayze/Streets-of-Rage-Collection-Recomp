@@ -42,10 +42,16 @@ games/sor3/entries.json. Found by scanning the ROM for the instructions.
 | `$FF88EF` | byte | Roo on the select screen: set by Up+B+Start held on the title (`$013770`), cleared for a new game |
 | `$FFFB0C`, `$FFFB0D` | byte | Ash, and Shiva, in the fighter choice a player gets in the HUD on joining or continuing (`$00E980`) |
 | `$FF88F0` | byte | both players may pick the same fighter |
+| `$FFFF1D`, `$FFFF20` | byte | super Axel's two combos: animation `$A0` every time, or `$A2`, `$A2`, `$A4`, `$A0` (`$FFFF20` goes first) |
+| `$FFFF1E` | byte | super Zan's combo (`$A0`); the game sets it as Zan starts round 1 and clears it unless C is held on both controllers (`$00F4EC`) |
+| `$FFFF1F` | byte | super Skate's combo (`$A0`): set by losing the first life in round 1's first scene without a score (`$00C84E`) |
+| `$FFFF21` | byte | super Axel's special (`$A6`), in place of his own (`$00CB88`): set by the pad turned as he is picked (`$00F4C4`) |
 
 The game modes (`$FFFB00`) run from the table at `$00040A`: `$14` sets up the select screen,
 `$16` runs it (`$047B32`), `$10` is a level select of every round and scene that no code opens,
-`$0E` is play. The cheats' Hidden fighters holds the three flags.
+`$0E` is play. The cheats' Hidden fighters holds the three flags, and Super fighters
+the super fighters' (looked at by the ground attack, `$0087FC`; the same addresses in every edition).
+Lists of Action Replay codes have Skate's and Zan's the wrong way round.
 
 There is no round timer. Player 2 can join a one-player game with Start, as in Streets of
 Rage.
